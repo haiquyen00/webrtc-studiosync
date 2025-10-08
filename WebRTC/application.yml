@@ -1,0 +1,34 @@
+spring:
+  application:
+    name: studiosync-backend
+
+  datasource:
+    url: jdbc:mysql://localhost:3306/studiosync?useSSL=false&serverTimezone=UTC&useLegacyDatetimeCode=false
+    username: root
+    password: 123456
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQLDialect
+        format_sql: true
+
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 50MB
+      max-request-size: 50MB
+
+server:
+  port: 8080
+
+agora:
+  app-id: ${28ac6b9e233243df99a17f50c4a45175}
+  app-certificate: ${922c02c8393d4c668178911bf068ba16}
+
+upload:
+  directory: uploads/tracks/
