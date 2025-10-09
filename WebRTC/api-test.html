@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebRTC StudioSync - Demo API Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background: #f5f5f5; }
+        .container { max-width: 800px; margin: 0 auto; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        h1 { color: #333; text-align: center; }
+        .section { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
+        button { background: #007bff; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; margin: 5px; }
+        button:hover { background: #0056b3; }
+        .result { background: #f8f9fa; padding: 10px; margin-top: 10px; border-radius: 3px; white-space: pre-wrap; font-family: monospace; font-size: 12px; max-height: 300px; overflow-y: auto; }
+        .success { border-left: 4px solid #28a745; }
+        .error { border-left: 4px solid #dc3545; }
+        input, select { padding: 8px; margin: 5px; border: 1px solid #ccc; border-radius: 3px; }
+        .user-card { background: #e9ecef; padding: 10px; margin: 5px; border-radius: 5px; display: inline-block; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎵 WebRTC StudioSync - Demo API Test</h1>
+        
+        <div class="section">
+            <h3>📊 Health Check</h3>
+            <button onclick="testHealth()">Test Health API</button>
+            <div id="healthResult" class="result"></div>
+        </div>
+
+        <div class="section">
+            <h3>👥 Demo Authentication</h3>
+            <div>
+                <label>Chọn role để login:</label>
+                <select id="loginRole">
+                    <option value="PRODUCER">Producer (Nhà sản xuất)</option>
+                    <option value="CUSTOMER">Customer (Khách hàng)</option>
+                    <option value="ADMIN">Admin</option>
+                </select>
+                <button onclick="testDemoLogin()">Demo Login</button>
+            </div>
+            <div id="loginResult" class="result"></div>
+        </div>
+
+        <div class="section">
+            <h3>👤 Demo Users</h3>
+            <button onclick="getDemoUsers()">Lấy danh sách demo users</button>
+            <div id="usersResult" class="result"></div>
+        </div>
+
+        <div class="section">
+            <h3>📁 Demo Projects</h3>
+            <button onclick="getDemoProjects()">Lấy danh sách demo projects</button>
+            <div id="projectsResult" class="result"></div>
+        </div>
+
+        <div class="section">
+            <h3>🎥 Demo Sessions</h3>
+            <button onclick="getDemoSessions()">Lấy danh sách demo sessions</button>
+            <div id="sessionsResult" class="result"></div>
+        </div>
+
+        <div class="section">
+            <h3>🚀 Tạo Demo Session</h3>
+            <div>
+                <input type="text" id="sessionTitle" placeholder="Tên session" value="Test Live Session">
+                <input type="number" id="projectId" placeholder="Project ID" value="1">
+                <input type="number" id="hostId" placeholder="Host User ID" value="1">
+                <button onclick="createDemoSession()">Tạo Session</button>
+            </div>
+            <div id="createSessionResult" class="result"></div>
+        </div>
+    </div>
+
+    <script>
+        const baseURL = 'http://localhost:8080';
+        
+        async function makeRequest(url, options = {}) {
+            try {
+                const response = await fetch(baseURL + url, {
+                    headers: {
+                        'Content-Type': 'application/json',
+                        ...options.headers
+                    },
+                    ...options
+                });
+                const data = await response.text();
+                let jsonData;
+                try {
+                    jsonData = JSON.parse(data);
+                } catch {
+                    jsonData = data;
+                }
+                return { status: response.status, data: jsonData };
+            } catch (error) {
+                return { status: 'ERROR', data: error.message };
+            }
+        }
+
+        function displayResult(elementId, result, isSuccess = true) {
+            const element = document.getElementById(elementId);
+            element.textContent = JSON.stringify(result, null, 2);
+            element.className = 'result ' + (isSuccess ? 'success' : 'error');
+        }
+
+        async function testHealth() {
+            const result = await makeRequest('/api/health');
+            displayResult('healthResult', result, result.status === 200);
+        }
+
+        async function testDemoLogin() {
+            const role = document.getElementById('loginRole').value;
+            const result = await makeRequest('/api/demo/login', {
+                method: 'POST',
+                body: JSON.stringify({ role: role })
+            });
+            displayResult('loginResult', result, result.status === 200);
+        }
+
+        async function getDemoUsers() {
+            const result = await makeRequest('/api/demo/users');
+            displayResult('usersResult', result, result.status === 200);
+        }
+
+        async function getDemoProjects() {
+            const result = await makeRequest('/api/projects/demo');
+            displayResult('projectsResult', result, result.status === 200);
+        }
+
+        async function getDemoSessions() {
+            const result = await makeRequest('/api/sessions/demo');
+            displayResult('sessionsResult', result, result.status === 200);
+        }
+
+        async function createDemoSession() {
+            const title = document.getElementById('sessionTitle').value;
+            const projectId = document.getElementById('projectId').value;
+            const hostId = document.getElementById('hostId').value;
+            
+            const result = await makeRequest(`/api/sessions/demo/create?title=${encodeURIComponent(title)}&projectId=${projectId}&hostId=${hostId}`, {
+                method: 'POST'
+            });
+            displayResult('createSessionResult', result, result.status === 200);
+        }
+
+        // Auto test health on load
+        window.onload = function() {
+            testHealth();
+        };
+    </script>
+</body>
+</html>

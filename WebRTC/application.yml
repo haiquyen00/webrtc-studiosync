@@ -27,8 +27,8 @@ server:
   port: 8080
 
 agora:
-  app-id: ${28ac6b9e233243df99a17f50c4a45175}
-  app-certificate: ${922c02c8393d4c668178911bf068ba16}
+  app-id: 3a2c847de57846c0bb2e9268d6fe20ea
+  app-certificate: a4756dbb41124ec39a30443e42692408
 
 upload:
   directory: uploads/tracks/

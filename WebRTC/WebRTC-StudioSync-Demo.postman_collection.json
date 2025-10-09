@@ -1,0 +1,221 @@
+{
+	"info": {
+		"name": "WebRTC StudioSync - Demo APIs",
+		"description": "Collection để test các API endpoints của WebRTC StudioSync demo system",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "1. Health Check",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/api/health",
+					"host": ["{{baseUrl}}"],
+					"path": ["api", "health"]
+				}
+			}
+		},
+		{
+			"name": "2. Demo Login - Producer",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"role\": \"PRODUCER\"\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/api/demo/login",
+					"host": ["{{baseUrl}}"],
+					"path": ["api", "demo", "login"]
+				}
+			}
+		},
+		{
+			"name": "3. Demo Login - Customer",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"role\": \"CUSTOMER\"\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/api/demo/login",
+					"host": ["{{baseUrl}}"],
+					"path": ["api", "demo", "login"]
+				}
+			}
+		},
+		{
+			"name": "4. Get Demo Users",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/api/demo/users",
+					"host": ["{{baseUrl}}"],
+					"path": ["api", "demo", "users"]
+				}
+			}
+		},
+		{
+			"name": "5. Get All Projects",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/api/projects",
+					"host": ["{{baseUrl}}"],
+					"path": ["api", "projects"]
+				}
+			}
+		},
+		{
+			"name": "6. Get Demo Projects",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/api/projects/demo",
+					"host": ["{{baseUrl}}"],
+					"path": ["api", "projects", "demo"]
+				}
+			}
+		},
+		{
+			"name": "7. Get Project by ID",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/api/projects/1",
+					"host": ["{{baseUrl}}"],
+					"path": ["api", "projects", "1"]
+				}
+			}
+		},
+		{
+			"name": "8. Get Demo Sessions",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/api/sessions/demo",
+					"host": ["{{baseUrl}}"],
+					"path": ["api", "sessions", "demo"]
+				}
+			}
+		},
+		{
+			"name": "9. Create Demo Session",
+			"request": {
+				"method": "POST",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/api/sessions/demo/create?title=Test Session&projectId=1&hostId=1",
+					"host": ["{{baseUrl}}"],
+					"path": ["api", "sessions", "demo", "create"],
+					"query": [
+						{
+							"key": "title",
+							"value": "Test Session"
+						},
+						{
+							"key": "projectId",
+							"value": "1"
+						},
+						{
+							"key": "hostId",
+							"value": "1"
+						}
+					]
+				}
+			}
+		},
+		{
+			"name": "10. Get Session by ID",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/api/sessions/DEMO_SESSION_001",
+					"host": ["{{baseUrl}}"],
+					"path": ["api", "sessions", "DEMO_SESSION_001"]
+				}
+			}
+		},
+		{
+			"name": "11. Start Session",
+			"request": {
+				"method": "POST",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/api/sessions/DEMO_SESSION_001/start",
+					"host": ["{{baseUrl}}"],
+					"path": ["api", "sessions", "DEMO_SESSION_001", "start"]
+				}
+			}
+		},
+		{
+			"name": "12. Get Agora Token",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/api/sessions/DEMO_SESSION_001/token",
+					"host": ["{{baseUrl}}"],
+					"path": ["api", "sessions", "DEMO_SESSION_001", "token"]
+				}
+			}
+		},
+		{
+			"name": "13. Create Demo Project",
+			"request": {
+				"method": "POST",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/api/projects/demo/create?title=New Demo Project&description=Test project&creatorId=1&clientId=2",
+					"host": ["{{baseUrl}}"],
+					"path": ["api", "projects", "demo", "create"],
+					"query": [
+						{
+							"key": "title",
+							"value": "New Demo Project"
+						},
+						{
+							"key": "description",
+							"value": "Test project"
+						},
+						{
+							"key": "creatorId",
+							"value": "1"
+						},
+						{
+							"key": "clientId",
+							"value": "2"
+						}
+					]
+				}
+			}
+		}
+	],
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:8080"
+		}
+	]
+}

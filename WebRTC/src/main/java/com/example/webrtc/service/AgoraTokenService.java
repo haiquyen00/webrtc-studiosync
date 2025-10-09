@@ -1,12 +1,9 @@
 package com.example.webrtc.service;
 
+import io.agora.media.RtcTokenBuilder;
+import io.agora.media.RtcTokenBuilder.Role;
 import org.springframework.stereotype.Service;
 import com.example.webrtc.config.AgoraConfig;
-import javax.crypto.Mac;
-import javax.crypto.spec.SecretKeySpec;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.util.Base64;
 
 @Service
 public class AgoraTokenService {
@@ -16,63 +13,63 @@ public class AgoraTokenService {
     public AgoraTokenService(AgoraConfig agoraConfig) {
         this.agoraConfig = agoraConfig;
     }
+    
+    /**
+     * Generate Agora RTC Token for demo (24h expiration, UID = 0)
+     */
+    public String generateToken(String channelName) {
+        return generateRtcToken(channelName, 0, Role.Role_Publisher, 24 * 3600);
+    }
 
-    public String generateRtcToken(String channelName, int uid, int expirationTimeInSeconds) {
+    /**
+     * Generate Agora RTC Token with custom parameters
+     * @param channelName - Channel name
+     * @param uid - User ID (0 for auto-assign)
+     * @param role - Publisher or Subscriber
+     * @param expirationTimeInSeconds - Token expiration time
+     * @return Generated token
+     */
+    public String generateRtcToken(String channelName, int uid, Role role, int expirationTimeInSeconds) {
         try {
-            int privilegeExpiredTs = (int)(System.currentTimeMillis() / 1000) + expirationTimeInSeconds;
-            
-            System.out.println("Attempting to generate token with:");
-            System.out.println("AppId: " + agoraConfig.getAppId());
-            System.out.println("AppCertificate: " + agoraConfig.getAppCertificate());
-            System.out.println("Channel: " + channelName);
-            System.out.println("UID: " + uid);
-            
-            // Simple Agora RTC Token generation
-            String version = "007";
             String appId = agoraConfig.getAppId();
             String appCertificate = agoraConfig.getAppCertificate();
             
-            // Build the token content
-            String content = version + appId + String.valueOf(uid) + channelName + String.valueOf(privilegeExpiredTs);
+            if (appId == null || appId.isEmpty()) {
+                throw new RuntimeException("Agora App ID is not configured");
+            }
             
-            // Create signature using HMAC-SHA256
-            String signature = hmacSha256(content, appCertificate);
+            if (appCertificate == null || appCertificate.isEmpty()) {
+                throw new RuntimeException("Agora App Certificate is not configured");
+            }
             
-            // Build final token
-            String token = version + appId + signature + content;
-            String result = Base64.getEncoder().encodeToString(token.getBytes(StandardCharsets.UTF_8));
+            int privilegeExpiredTs = (int)(System.currentTimeMillis() / 1000) + expirationTimeInSeconds;
             
-            System.out.println("Generated token for channel: " + channelName + ", uid: " + uid);
-            System.out.println("Token: " + result);
-            return result;
+            System.out.println("=== Generating Agora Token ===");
+            System.out.println("AppId: " + appId);
+            System.out.println("Channel: " + channelName);
+            System.out.println("UID: " + uid);
+            System.out.println("Role: " + role);
+            System.out.println("Expiration: " + expirationTimeInSeconds + "s");
+            
+            // Use official Agora RtcTokenBuilder
+            RtcTokenBuilder tokenBuilder = new RtcTokenBuilder();
+            String token = tokenBuilder.buildTokenWithUid(
+                appId,
+                appCertificate,
+                channelName,
+                uid,
+                role,
+                privilegeExpiredTs
+            );
+            
+            System.out.println("Generated token: " + token.substring(0, Math.min(50, token.length())) + "...");
+            System.out.println("==============================");
+            
+            return token;
         } catch (Exception e) {
             System.err.println("Failed to generate Agora token: " + e.getMessage());
             e.printStackTrace();
-            throw new RuntimeException("Failed to generate Agora token", e);
+            throw new RuntimeException("Failed to generate Agora token: " + e.getMessage(), e);
         }
-    }
-    
-    private String hmacSha256(String message, String secret) {
-        try {
-            Mac sha256_HMAC = Mac.getInstance("HmacSHA256");
-            SecretKeySpec secret_key = new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
-            sha256_HMAC.init(secret_key);
-            byte[] hash = sha256_HMAC.doFinal(message.getBytes(StandardCharsets.UTF_8));
-            return bytesToHex(hash);
-        } catch (Exception e) {
-            throw new RuntimeException("Failed to generate HMAC-SHA256", e);
-        }
-    }
-    
-    private String bytesToHex(byte[] bytes) {
-        StringBuilder hexString = new StringBuilder();
-        for (byte b : bytes) {
-            String hex = Integer.toHexString(0xff & b);
-            if (hex.length() == 1) {
-                hexString.append('0');
-            }
-            hexString.append(hex);
-        }
-        return hexString.toString();
     }
 }
