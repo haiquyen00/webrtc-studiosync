@@ -12,6 +12,19 @@ interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
 
+// Audio Player Remote Controls (for WebSocket sync)
+interface AudioPlayerControls {
+  play: (time: number) => void;
+  pause: (time: number) => void;
+  seekTo: (time: number) => void;
+}
+
+declare global {
+  interface Window {
+    audioPlayerControls?: AudioPlayerControls;
+  }
+}
+
 // ProjectFile DTO from backend
 export interface ProjectFileDTO {
   id: number;

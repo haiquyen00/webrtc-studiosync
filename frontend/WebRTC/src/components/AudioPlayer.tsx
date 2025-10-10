@@ -3,10 +3,14 @@ import WaveSurfer from 'wavesurfer.js';
 import { Play, Pause, SkipBack, SkipForward, Volume2, VolumeX, Music } from 'lucide-react';
 import type { ProjectFileDTO } from '../types';
 import axios from 'axios';
+import { useAudioSync } from '../hooks/useAudioSync';
 
 interface AudioPlayerProps {
   sessionId: string;
   projectId: number;
+  userId: number;      // Cần cho WebSocket sync
+  username: string;    // Hiển thị ai đang control
+  isHost?: boolean; // Chỉ host (producer) mới control được
   onPlay?: (currentTime: number) => void;
   onPause?: (currentTime: number) => void;
   onSeek?: (currentTime: number) => void;
@@ -14,7 +18,11 @@ interface AudioPlayerProps {
 }
 
 export default function AudioPlayer({
+  sessionId,
   projectId,
+  userId,
+  username,
+  isHost = false,
   onPlay,
   onPause,
   onSeek,
@@ -30,6 +38,34 @@ export default function AudioPlayer({
   const [audioFiles, setAudioFiles] = useState<ProjectFileDTO[]>([]);
   const [selectedTrack, setSelectedTrack] = useState<ProjectFileDTO | null>(null);
   const [loadingTracks, setLoadingTracks] = useState(true);
+
+  // WebSocket sync for multi-user playback
+  const { sendPlay, sendPause, sendSeek } = useAudioSync({
+    sessionId,
+    userId,
+    username,
+    onRemotePlay: (command) => {
+      console.log('[AudioPlayer] 🔴 Received PLAY command from remote:', command);
+      if (!isHost && window.audioPlayerControls) {
+        window.audioPlayerControls.play(command.currentTime);
+      }
+    },
+    onRemotePause: (command) => {
+      console.log('[AudioPlayer] ⏸️ Received PAUSE command from remote:', command);
+      if (!isHost && window.audioPlayerControls) {
+        window.audioPlayerControls.pause(command.currentTime);
+      }
+    },
+    onRemoteSeek: (command) => {
+      console.log('[AudioPlayer] ⏩ Received SEEK command from remote:', command);
+      if (!isHost && window.audioPlayerControls) {
+        window.audioPlayerControls.seekTo(command.currentTime);
+      }
+    },
+    onRemoteLoaded: (command) => {
+      console.log('[AudioPlayer] 📂 Remote user loaded file:', command);
+    },
+  });
 
   // Fetch audio files from backend
   useEffect(() => {
@@ -57,7 +93,19 @@ export default function AudioPlayer({
 
   // Initialize WaveSurfer
   useEffect(() => {
-    if (!waveformRef.current || !selectedTrack) return;
+    console.log('[AudioPlayer] useEffect triggered', {
+      hasWaveformRef: !!waveformRef.current,
+      hasSelectedTrack: !!selectedTrack,
+      selectedTrackName: selectedTrack?.originalFilename
+    });
+    
+    if (!waveformRef.current || !selectedTrack) {
+      console.warn('[AudioPlayer] ⚠️ Cannot initialize WaveSurfer:', {
+        waveformRef: waveformRef.current,
+        selectedTrack: selectedTrack
+      });
+      return;
+    }
 
     console.log('🎵 Initializing WaveSurfer for track:', selectedTrack.originalFilename);
 
@@ -122,30 +170,45 @@ export default function AudioPlayer({
     return () => {
       wavesurfer.destroy();
     };
-  }, [selectedTrack, onPlay, onPause, onSeek, onReady]);
+  }, [selectedTrack]); // Remove callbacks from dependencies to avoid recreation
 
-  // Playback controls
+  // Playback controls (chỉ host mới được dùng + gửi sync commands)
   const handlePlayPause = () => {
-    if (wavesurferRef.current) {
-      wavesurferRef.current.playPause();
+    if (!isHost || !wavesurferRef.current) return;
+    
+    const currentTime = wavesurferRef.current.getCurrentTime();
+    if (isPlaying) {
+      wavesurferRef.current.pause();
+      sendPause(currentTime);
+      onPause?.(currentTime);
+    } else {
+      wavesurferRef.current.play();
+      sendPlay(currentTime);
+      onPlay?.(currentTime);
     }
   };
 
   const handleSkipBackward = () => {
-    if (wavesurferRef.current) {
-      const newTime = Math.max(0, wavesurferRef.current.getCurrentTime() - 5);
-      wavesurferRef.current.seekTo(newTime / wavesurferRef.current.getDuration());
-    }
+    if (!isHost || !wavesurferRef.current) return;
+    
+    const newTime = Math.max(0, wavesurferRef.current.getCurrentTime() - 5);
+    const ratio = newTime / wavesurferRef.current.getDuration();
+    wavesurferRef.current.seekTo(ratio);
+    sendSeek(newTime);
+    onSeek?.(newTime);
   };
 
   const handleSkipForward = () => {
-    if (wavesurferRef.current) {
-      const newTime = Math.min(
-        wavesurferRef.current.getDuration(),
-        wavesurferRef.current.getCurrentTime() + 5
-      );
-      wavesurferRef.current.seekTo(newTime / wavesurferRef.current.getDuration());
-    }
+    if (!isHost || !wavesurferRef.current) return;
+    
+    const newTime = Math.min(
+      wavesurferRef.current.getDuration(),
+      wavesurferRef.current.getCurrentTime() + 5
+    );
+    const ratio = newTime / wavesurferRef.current.getDuration();
+    wavesurferRef.current.seekTo(ratio);
+    sendSeek(newTime);
+    onSeek?.(newTime);
   };
 
   const handleMute = () => {
@@ -168,14 +231,22 @@ export default function AudioPlayer({
     }
   };
 
-  // Expose controls to parent via window object (for remote sync)
+  // Expose controls for remote sync (clients receive commands from host)
   useEffect(() => {
     (window as any).audioPlayerControls = {
-      play: () => wavesurferRef.current?.play(),
-      pause: () => wavesurferRef.current?.pause(),
+      play: () => {
+        console.log('🎵 Remote play command received');
+        wavesurferRef.current?.play();
+      },
+      pause: () => {
+        console.log('⏸️ Remote pause command received');
+        wavesurferRef.current?.pause();
+      },
       seekTo: (time: number) => {
         if (wavesurferRef.current) {
-          wavesurferRef.current.seekTo(time / wavesurferRef.current.getDuration());
+          console.log('⏩ Remote seek command received:', time);
+          const ratio = time / wavesurferRef.current.getDuration();
+          wavesurferRef.current.seekTo(ratio);
         }
       },
     };
@@ -209,6 +280,15 @@ export default function AudioPlayer({
 
   return (
     <div className="flex flex-col h-full p-4">
+      {/* Host/Client Indicator */}
+      {!isHost && (
+        <div className="mb-2 px-3 py-2 bg-blue-500/20 border border-blue-500/50 rounded-lg">
+          <p className="text-blue-200 text-sm text-center">
+            🎧 Bạn đang nghe - Host đang điều khiển
+          </p>
+        </div>
+      )}
+      
       {/* Track Selector */}
       <div className="mb-4">
         <label htmlFor="track-selector" className="block text-white/70 text-sm mb-2">
@@ -246,15 +326,16 @@ export default function AudioPlayer({
       )}
 
       {/* Waveform */}
-      <div className="flex-1 flex flex-col items-center justify-center mb-4">
-        {isLoading ? (
-          <div className="text-center">
+      <div className="flex-1 flex flex-col items-center justify-center mb-4 relative">
+        {/* Loading spinner overlay */}
+        {isLoading && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center bg-gray-900/80 z-10">
             <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-purple-500 border-t-transparent"></div>
             <p className="text-white/70 mt-2">Đang tải audio...</p>
           </div>
-        ) : (
-          <div ref={waveformRef} className="w-full" />
         )}
+        {/* Waveform container - always render for ref to attach */}
+        <div ref={waveformRef} className="w-full" style={{ minHeight: '80px' }} />
       </div>
 
       {/* Controls */}
@@ -269,9 +350,13 @@ export default function AudioPlayer({
         <div className="flex items-center justify-center gap-3">
           <button
             onClick={handleSkipBackward}
-            className="p-2 hover:bg-white/10 rounded-full transition-colors"
-            disabled={isLoading}
-            title="Skip backward 5s"
+            className={`p-2 rounded-full transition-colors ${
+              isHost && !isLoading
+                ? 'hover:bg-white/10 cursor-pointer'
+                : 'opacity-50 cursor-not-allowed'
+            }`}
+            disabled={isLoading || !isHost}
+            title={isHost ? 'Skip backward 5s' : 'Only host can control'}
             aria-label="Skip backward 5 seconds"
           >
             <SkipBack className="w-5 h-5 text-white" />
@@ -279,9 +364,13 @@ export default function AudioPlayer({
 
           <button
             onClick={handlePlayPause}
-            disabled={isLoading}
-            className="p-4 bg-purple-600 hover:bg-purple-700 rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            title={isPlaying ? 'Pause' : 'Play'}
+            disabled={isLoading || !isHost}
+            className={`p-4 rounded-full transition-colors ${
+              isHost && !isLoading
+                ? 'bg-purple-600 hover:bg-purple-700 cursor-pointer'
+                : 'bg-purple-600/50 cursor-not-allowed'
+            }`}
+            title={isHost ? (isPlaying ? 'Pause' : 'Play') : 'Only host can control'}
             aria-label={isPlaying ? 'Pause audio' : 'Play audio'}
           >
             {isPlaying ? (
@@ -293,9 +382,13 @@ export default function AudioPlayer({
 
           <button
             onClick={handleSkipForward}
-            className="p-2 hover:bg-white/10 rounded-full transition-colors"
-            disabled={isLoading}
-            title="Skip forward 5s"
+            className={`p-2 rounded-full transition-colors ${
+              isHost && !isLoading
+                ? 'hover:bg-white/10 cursor-pointer'
+                : 'opacity-50 cursor-not-allowed'
+            }`}
+            disabled={isLoading || !isHost}
+            title={isHost ? 'Skip forward 5s' : 'Only host can control'}
             aria-label="Skip forward 5 seconds"
           >
             <SkipForward className="w-5 h-5 text-white" />

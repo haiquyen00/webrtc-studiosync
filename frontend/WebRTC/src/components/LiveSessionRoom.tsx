@@ -307,6 +307,9 @@ export default function LiveSessionRoom({ sessionId, project, onLeave }: LiveSes
             <AudioPlayer
               sessionId={sessionId}
               projectId={project?.id || 1}
+              userId={currentUser?.id || 0}
+              username={currentUser?.username || 'Anonymous'}
+              isHost={currentUser?.role === 'PRODUCER'} // Chỉ producer mới control
               onPlay={(currentTime) => {
                 console.log('🎵 Local play:', currentTime);
                 sendPlay(currentTime);
