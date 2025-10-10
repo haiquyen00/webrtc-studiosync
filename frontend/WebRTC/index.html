@@ -4,7 +4,11 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>webrtc</title>
+    <title>WebRTC StudioSync</title>
+    <script>
+      // Polyfill for SockJS - fix "global is not defined" error
+      window.global = window;
+    </script>
   </head>
   <body>
     <div id="root"></div>

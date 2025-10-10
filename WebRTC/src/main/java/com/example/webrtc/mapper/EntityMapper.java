@@ -234,4 +234,20 @@ public class EntityMapper {
                 .joinedAt(member.getCreatedAt())
                 .build();
     }
+
+    // ==================== CHAT MESSAGE MAPPING ====================
+    
+    public static ChatMessageDto toChatMessageDto(ChatMessage message) {
+        if (message == null) return null;
+        
+        return ChatMessageDto.builder()
+                .id(message.getId())
+                .sessionId(message.getSessionId().toString())
+                .userId(message.getUserId())
+                .username(message.getUsername())
+                .messageText(message.getMessageText())
+                .messageType(message.getMessageType().name())
+                .createdAt(message.getCreatedAt())
+                .build();
+    }
 }

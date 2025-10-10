@@ -1,15 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useAgora } from '../hooks/useAgora';
 import { VideoPlayer } from './VideoPlayer';
 import { useSessionStore } from '../store/sessionStore';
-import { sessionAPI, trackAPI } from '../services/api';
-import io from 'socket.io-client';
 import {
-  Music, Mic, MicOff, Video, VideoOff, Users, Play, Pause,
-  SkipBack, SkipForward, Phone, Settings, Upload
+  Music, Mic, MicOff, Video, VideoOff, Phone, Upload
 } from 'lucide-react';
-
-let socket = null;
 
 export default function StudioSyncApp() {
   const [showJoinForm, setShowJoinForm] = useState(true);
@@ -29,26 +24,18 @@ export default function StudioSyncApp() {
   } = useAgora();
 
   const {
-    sessionId,
-    channelName,
-    token,
-    uid,
     currentUser,
     participants,
-    tracks,
-    currentTrack,
-    isPlaying,
-    setSession,
     setCurrentUser,
     setParticipants,
-    addParticipant,
-    updateParticipant,
-    setTracks,
-    addTrack,
-    setCurrentTrack,
-    setIsPlaying,
     reset,
   } = useSessionStore();
+
+  // Mock session data (since backend API not implemented yet)
+  const [sessionId] = useState<string>('demo-session-123');
+  const [channelName] = useState<string>('demo-channel');
+  const [uid] = useState<number>(Math.floor(Math.random() * 100000));
+  const [tracks, setTracks] = useState<any[]>([]);
 
   // Initialize WebSocket (temporarily disabled)
   useEffect(() => {
@@ -63,162 +50,130 @@ export default function StudioSyncApp() {
 
 
 
-  // Create session
-  const handleCreateSession = async (e) => {
+  // Create session (mock implementation)
+  const handleCreateSession = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const formData = new FormData(e.target);
-    const name = formData.get('name');
-    const role = formData.get('role');
+    const formData = new FormData(e.currentTarget);
+    const name = formData.get('name') as string;
+    const role = formData.get('role') as string;
 
     try {
-      const sessionData = await sessionAPI.createSession(name, role);
+      console.log('Creating session for:', name, role);
       
-      console.log('Session data received from backend:', sessionData);
-      console.log('Token received:', sessionData.token);
-      
-      // Expected response: { sessionId, channelName, participantId, uid, token }
-      setSession({
-        sessionId: sessionData.sessionId,
-        channelName: sessionData.channelName,
-        token: sessionData.token,
-        uid: sessionData.uid,
+      // Mock user data
+      setCurrentUser({ 
+        id: 1, 
+        username: name, 
+        email: `${name}@demo.com`,
+        role: role === 'host' ? 'PRODUCER' : 'CUSTOMER',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
       });
-      setCurrentUser({ name, role, participantId: sessionData.participantId });
 
-      // Join Agora channel only if not already joined
-      console.log('App ID from env:', import.meta.env.VITE_AGORA_APP_ID);
+      // Mock join Agora channel
       if (!isJoined) {
         await joinChannel(
-          '3a2c847de57846c0bb2e9268d6fe20ea', // Hardcoded correct App ID
-          sessionData.channelName,
-          sessionData.token,
-          sessionData.uid
+          '3a2c847de57846c0bb2e9268d6fe20ea',
+          channelName,
+          null,
+          uid
         );
       }
-
-      // Fetch initial participants
-      const participantsData = await sessionAPI.getParticipants(sessionData.sessionId);
-      setParticipants(participantsData);
-
-      // Fetch tracks
-      const tracksData = await trackAPI.getSessionTracks(sessionData.sessionId);
-      setTracks(tracksData);
 
       setShowJoinForm(false);
     } catch (error) {
       console.error('Error creating session:', error);
-      alert('Failed to create session. Please check backend connection.');
+      alert('Failed to create session.');
     }
   };
 
-  // Join existing session
-  const handleJoinSession = async (e) => {
+  // Join existing session (mock implementation)
+  const handleJoinSession = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const formData = new FormData(e.target);
-    const sessionIdToJoin = formData.get('sessionId');
-    const name = formData.get('name');
-    const role = formData.get('role');
+    const formData = new FormData(e.currentTarget);
+    const name = formData.get('name') as string;
+    const role = formData.get('role') as string;
 
     try {
-      const sessionData = await sessionAPI.joinSession(sessionIdToJoin, name, role);
+      console.log('Joining session:', name, role);
       
-      // Expected response: { sessionId, channelName, participantId, uid, token }
-      setSession({
-        sessionId: sessionData.sessionId,
-        channelName: sessionData.channelName,
-        token: sessionData.token,
-        uid: sessionData.uid,
+      // Mock user data
+      setCurrentUser({ 
+        id: 2, 
+        username: name, 
+        email: `${name}@demo.com`,
+        role: role === 'host' ? 'PRODUCER' : 'CUSTOMER',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
       });
-      setCurrentUser({ name, role, participantId: sessionData.participantId });
 
-      // Join Agora channel only if not already joined
-      console.log('App ID from env:', import.meta.env.VITE_AGORA_APP_ID);
+      // Mock join Agora channel
       if (!isJoined) {
         await joinChannel(
-          '3a2c847de57846c0bb2e9268d6fe20ea', // Hardcoded correct App ID
-          sessionData.channelName,
-          sessionData.token,
-          sessionData.uid
+          '3a2c847de57846c0bb2e9268d6fe20ea',
+          channelName,
+          null,
+          uid
         );
       }
-
-      // Fetch participants
-      const participantsData = await sessionAPI.getParticipants(sessionData.sessionId);
-      setParticipants(participantsData);
-
-      // Fetch tracks
-      const tracksData = await trackAPI.getSessionTracks(sessionData.sessionId);
-      setTracks(tracksData);
 
       setShowJoinForm(false);
     } catch (error) {
       console.error('Error joining session:', error);
-      alert('Failed to join session. Please check session ID.');
+      alert('Failed to join session.');
     }
   };
 
   // Leave session
   const handleLeaveSession = async () => {
     try {
-      if (sessionId) {
-        await sessionAPI.endSession(sessionId);
-      }
       await leaveChannel();
       reset();
       setShowJoinForm(true);
     } catch (error) {
       console.error('Error leaving session:', error);
-      // Still leave locally even if API call fails
       await leaveChannel();
       reset();
       setShowJoinForm(true);
     }
   };
 
-  // Toggle audio with API sync
+  // Toggle audio
   const handleToggleAudio = async () => {
     try {
       await toggleMicrophone();
-      
-      if (currentUser?.participantId) {
-        await sessionAPI.toggleAudio(currentUser.participantId);
-      }
     } catch (error) {
       console.error('Error toggling audio:', error);
     }
   };
 
-  // Toggle video with API sync
+  // Toggle video
   const handleToggleVideo = async () => {
     try {
       await toggleCamera();
-      
-      if (currentUser?.participantId) {
-        await sessionAPI.toggleVideo(currentUser.participantId);
-      }
     } catch (error) {
       console.error('Error toggling video:', error);
     }
   };
 
-  // Upload track
-  const handleUploadTrack = async (e) => {
-    const file = e.target.files[0];
-    if (!file || !sessionId) return;
+  // Upload track (mock implementation)
+  const handleUploadTrack = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
 
     setIsUploading(true);
     try {
-      // Extract title from filename (remove extension)
       const title = file.name.replace(/\.[^/.]+$/, "");
-      const artist = currentUser?.name || 'Unknown Artist';
+      const mockTrack = {
+        id: Date.now(),
+        title,
+        artist: currentUser?.username || 'Unknown Artist',
+        fileSize: file.size,
+      };
       
-      const track = await trackAPI.uploadTrack(file, title, artist, sessionId);
-      
-      // Expected response: { id, title, artist, fileUrl, fileSize }
-      addTrack(track);
+      setTracks(prev => [...prev, mockTrack]);
       alert('Track uploaded successfully!');
       
-      // Reset file input
       e.target.value = '';
     } catch (error) {
       console.error('Error uploading track:', error);
@@ -285,10 +240,11 @@ export default function StudioSyncApp() {
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-slate-300 mb-2">
+                <label htmlFor="create-role" className="block text-sm font-medium text-slate-300 mb-2">
                   Role
                 </label>
                 <select
+                  id="create-role"
                   name="role"
                   required
                   className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-rose-500"
@@ -337,10 +293,11 @@ export default function StudioSyncApp() {
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-slate-300 mb-2">
+                <label htmlFor="join-role" className="block text-sm font-medium text-slate-300 mb-2">
                   Role
                 </label>
                 <select
+                  id="join-role"
                   name="role"
                   required
                   className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-rose-500"
@@ -473,23 +430,24 @@ export default function StudioSyncApp() {
           <div className="bg-slate-800 rounded-xl border border-slate-700 p-4">
             <div className="flex items-center justify-between mb-3">
               <h3 className="font-semibold text-white">Tracks ({tracks.length})</h3>
-              <label className="cursor-pointer">
+              <label htmlFor="track-upload" className="cursor-pointer" title="Upload track">
                 <input
+                  id="track-upload"
                   type="file"
                   accept="audio/*"
                   className="hidden"
                   onChange={handleUploadTrack}
                   disabled={isUploading}
+                  aria-label="Upload audio track"
                 />
                 <Upload className="w-5 h-5 text-rose-500 hover:text-rose-400" />
               </label>
             </div>
             <div className="space-y-2 max-h-64 overflow-y-auto">
-              {tracks.map((track) => (
+              {tracks.map((track: any) => (
                 <div
                   key={track.id}
                   className="p-3 rounded-lg bg-slate-700/30 hover:bg-slate-700/50 cursor-pointer"
-                  onClick={() => setCurrentTrack(track)}
                 >
                   <p className="text-white font-medium text-sm">{track.title}</p>
                   <p className="text-xs text-slate-400">

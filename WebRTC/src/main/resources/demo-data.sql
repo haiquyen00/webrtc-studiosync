@@ -320,7 +320,10 @@ INSERT INTO project_files (project_id, original_filename, stored_filename, file_
 
 -- Indie Rock EP files
 (4, 'Track01_Rough_Mix.mp3', 'demo_004_track01.mp3', '/uploads/demo/demo_004_track01.mp3', 7890123, 210.3, 'audio/mpeg', 'MIX', 3, 'PENDING'),
-(4, 'Guitar_Overdubs_Only.mp3', 'demo_004_guitar.mp3', '/uploads/demo/demo_004_guitar.mp3', 3456789, 205.7, 'audio/mpeg', 'INSTRUMENTAL', 3, 'PENDING');
+(4, 'Guitar_Overdubs_Only.mp3', 'demo_004_guitar.mp3', '/uploads/demo/demo_004_guitar.mp3', 3456789, 205.7, 'audio/mpeg', 'INSTRUMENTAL', 3, 'PENDING'),
+
+-- Demo Live Session Track (for synchronized playback testing)
+(1, 'Live_Session_Demo_Track.mp3', '1a3a6e26-6bc4-4be9-bf44-598800955055.mp3', '/uploads/tracks/1a3a6e26-6bc4-4be9-bf44-598800955055.mp3', 3500000, 210.0, 'audio/mpeg', 'MIX', 1, 'APPROVED');
 
 -- Insert Sample Timeline Comments
 INSERT INTO file_comments (file_id, user_id, comment_text, timestamp_seconds, comment_type) VALUES

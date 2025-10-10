@@ -15,8 +15,13 @@ export default function DemoLoginPage({ onLoginSuccess }: DemoLoginPageProps) {
     setError(null);
 
     try {
-      const user = await demoAPI.login(role);
-      console.log('Logged in as:', user);
+      const response = await demoAPI.login(role);
+      console.log('Login response:', response);
+      
+      // Extract user object from response
+      const user = response.user || response;
+      console.log('User extracted:', user);
+      
       onLoginSuccess(user);
     } catch (err: any) {
       console.error('Login failed:', err);

@@ -1,15 +1,33 @@
 import { useState, useEffect, useCallback } from 'react';
 import AgoraRTC from 'agora-rtc-sdk-ng';
+import type { 
+  IAgoraRTCClient, 
+  ILocalAudioTrack, 
+  ILocalVideoTrack,
+  IAgoraRTCRemoteUser,
+  UID
+} from 'agora-rtc-sdk-ng';
 
 // Initialize Agora client
-const client = AgoraRTC.createClient({ 
+const client: IAgoraRTCClient = AgoraRTC.createClient({ 
   mode: 'rtc', 
   codec: 'vp8' 
 });
 
+interface LocalTracks {
+  audio: ILocalAudioTrack | null;
+  video: ILocalVideoTrack | null;
+}
+
+interface RemoteUser {
+  uid: UID;
+  audioTrack: any;
+  videoTrack: any;
+}
+
 export const useAgora = () => {
-  const [localTracks, setLocalTracks] = useState<{ audio: any, video: any }>({ audio: null, video: null });
-  const [remoteUsers, setRemoteUsers] = useState<any[]>([]);
+  const [localTracks, setLocalTracks] = useState<LocalTracks>({ audio: null, video: null });
+  const [remoteUsers, setRemoteUsers] = useState<RemoteUser[]>([]);
   const [isJoined, setIsJoined] = useState(false);
   const [localAudioEnabled, setLocalAudioEnabled] = useState(true);
   const [localVideoEnabled, setLocalVideoEnabled] = useState(true);
@@ -97,7 +115,7 @@ export const useAgora = () => {
 
   // Handle remote users
   useEffect(() => {
-    const handleUserPublished = async (user, mediaType) => {
+    const handleUserPublished = async (user: IAgoraRTCRemoteUser, mediaType: 'audio' | 'video') => {
       await client.subscribe(user, mediaType);
       console.log('Subscribed to user:', user.uid, 'mediaType:', mediaType);
       
@@ -119,7 +137,7 @@ export const useAgora = () => {
       });
     };
 
-    const handleUserUnpublished = (user, mediaType) => {
+    const handleUserUnpublished = (user: IAgoraRTCRemoteUser, mediaType: 'audio' | 'video') => {
       console.log('User unpublished:', user.uid, 'mediaType:', mediaType);
       setRemoteUsers(prev => 
         prev.map(u => 
@@ -130,7 +148,7 @@ export const useAgora = () => {
       );
     };
 
-    const handleUserLeft = (user) => {
+    const handleUserLeft = (user: IAgoraRTCRemoteUser) => {
       console.log('User left:', user.uid);
       setRemoteUsers(prev => prev.filter(u => u.uid !== user.uid));
     };

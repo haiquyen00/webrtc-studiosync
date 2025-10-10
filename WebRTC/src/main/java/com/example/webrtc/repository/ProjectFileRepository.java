@@ -38,6 +38,9 @@ public interface ProjectFileRepository extends JpaRepository<ProjectFile, Long> 
     @Query("SELECT f FROM ProjectFile f WHERE f.project = :project AND f.approvalStatus = :status")
     List<ProjectFile> findByProjectAndApprovalStatus(@Param("project") Project project, @Param("status") ProjectFile.ApprovalStatus status);
     
+    @Query("SELECT f FROM ProjectFile f WHERE f.project.id = :projectId AND f.approvalStatus = :status")
+    List<ProjectFile> findByProjectIdAndApprovalStatus(@Param("projectId") Long projectId, @Param("status") ProjectFile.ApprovalStatus status);
+    
     @Query("SELECT f FROM ProjectFile f WHERE f.project.creator = :creator AND f.approvalStatus = 'PENDING'")
     List<ProjectFile> findPendingApprovalByCreator(@Param("creator") User creator);
     

@@ -1,4 +1,4 @@
-declare module 'socket.io-client';
+﻿declare module 'socket.io-client';
 declare module 'wavesurfer.js';
 
 // Vite environment variables
@@ -10,4 +10,41 @@ interface ImportMetaEnv {
 
 interface ImportMeta {
   readonly env: ImportMetaEnv;
+}
+
+// ProjectFile DTO from backend
+export interface ProjectFileDTO {
+  id: number;
+  projectId: number;
+  projectTitle: string;
+  
+  // File information
+  originalFilename: string;
+  storedFilename: string;
+  filePath: string;
+  fileSize: number;
+  mimeType: string;
+  
+  // Audio metadata
+  durationSeconds: number;
+  sampleRate?: number;
+  bitRate?: number;
+  
+  // Versioning
+  version: number;
+  isLatestVersion: boolean;
+  
+  // Approval
+  approvalStatus: 'PENDING' | 'APPROVED' | 'REJECTED' | 'REVISION_NEEDED';
+  fileCategory: 'INSTRUMENTAL' | 'VOCAL' | 'MIX' | 'REFERENCE' | 'DEMO';
+  
+  // User info
+  uploadedById: number;
+  uploadedByUsername: string;
+  
+  createdAt: string;
+  
+  // File availability
+  fileExists: boolean;
+  downloadUrl?: string;
 }

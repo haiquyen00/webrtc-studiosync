@@ -47,7 +47,7 @@ function App() {
         />
       )}
 
-      {currentView === 'session' && activeSessionId && selectedProject && (
+      {currentView === 'session' && activeSessionId && selectedProject && currentUser && (
         <LiveSessionRoom
           sessionId={activeSessionId}
           project={selectedProject}
